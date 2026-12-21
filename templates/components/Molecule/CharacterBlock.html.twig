@@ -13,7 +13,7 @@
                     edit="{{ path('edit_character', {'gameId': game.id, 'id': character.id}) }}"
                     delete="{{ path('delete_character', {'gameId': game.id,'id': character.id}) }}"
                     title="{{ character.name }}"
-                    subtitle="{{ character.characterClass.name }}"
+                    subtitle="{{ character.characterClass.name ?? '-' }}"
                     imagePath="{{ asset('images/warrior.png') }}"
                 >
                     <div class="flex flex-col gap-1">
@@ -83,8 +83,8 @@
                                 class="px-0 py-0"
                             >
                                 <twig:Badge
-                                    name="{{ characterTemplate.characterClass.name }}"
-                                    type="{{ characterTemplate.kind.name }}"
+                                    name="{{ characterTemplate.characterClass.name ?? characterTemplate.name }}"
+                                    type="{{ characterTemplate.kind.name ?? '-' }}"
                                     imagePath="{{ asset('images/warrior.png') }}"
                                 />
                             </twig:Button>

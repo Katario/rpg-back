@@ -48,7 +48,11 @@ ENV APP_ENV=prod \
     APP_SECRET=${APP_SECRET} \
     DATABASE_URL="postgresql://noop:noop@localhost:5432/noop?serverVersion=16&charset=utf8"
 
-RUN php bin/console tailwind:build --minify
+# assets/vendor is not versioned: without importmap:install, every Twig page fails with a 500.
+# asset-map:compile must come last: it writes the final CSS / JS to public/assets, served by Nginx.
+RUN php bin/console importmap:install \
+    && php bin/console tailwind:build --minify \
+    && php bin/console asset-map:compile
 
 # ===== php-production: runtime PHP-FPM =====
 FROM base AS php-production

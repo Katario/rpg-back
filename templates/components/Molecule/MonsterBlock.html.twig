@@ -13,7 +13,7 @@
                     edit="{{ path('edit_monster', {'gameId': game.id, 'id': monster.id}) }}"
                     delete="{{ path('delete_monster', {'gameId': game.id,'id': monster.id}) }}"
                     title="{{ monster.name }}"
-                    subtitle="{{ monster.specie.name }}"
+                    subtitle="{{ monster.specie.name ?? '-' }}"
                     imagePath="{{ asset('images/goblin.png') }}"
                 >
                     <span class="basis-1/4">Test</span>
@@ -70,7 +70,7 @@
                             >
                                 <twig:Badge
                                     name="{{ monsterTemplate.name }}"
-                                    type="{{ monsterTemplate.specie.name }}"
+                                    type="{{ monsterTemplate.specie.name ?? '-' }}"
                                     imagePath="{{ asset('images/goblin.png') }}"
                                 />
                             </twig:Button>

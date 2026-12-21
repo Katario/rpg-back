@@ -13,7 +13,7 @@
                     edit="{{ path('edit_non_playable_character', {'gameId': game.id, 'id': nonPlayableCharacter.id}) }}"
                     delete="{{ path('delete_non_playable_character', {'gameId': game.id,'id': nonPlayableCharacter.id}) }}"
                     title="{{ nonPlayableCharacter.name }}"
-                    subtitle="{{ nonPlayableCharacter.characterClass.name }}"
+                    subtitle="{{ nonPlayableCharacter.characterClass.name ?? '-' }}"
                     imagePath="{{ asset('images/innkeeper.jpg') }}"
                 >
                     <span class="basis-1/4">Test</span>
@@ -70,7 +70,7 @@
                             >
                                 <twig:Badge
                                     name="{{ nonPlayableCharacterTemplate.name }}"
-                                    type="{{ nonPlayableCharacterTemplate.kind.name }}"
+                                    type="{{ nonPlayableCharacterTemplate.kind.name ?? '-' }}"
                                     imagePath="{{ asset('images/innkeeper.jpg') }}"
                                 />
                             </twig:Button>
