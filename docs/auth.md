@@ -68,7 +68,7 @@ No global "game master" role: a user is the GM of the games they created (`Game.
 - **`App\Security\Voter\CharacterVoter`** — `VIEW`: the owner or whoever manages the game; `EDIT` / `DELETE`: whoever manages
   the game only (the character form can reassign the player).
 - **Home page**: a GM sees their games, an admin sees every game.
-- **Encyclopedia**: browsing is open to every signed-in user (GMs pick templates); creating and deleting entries requires
+- **Encyclopedia**: browsing is open to every signed-in user (GMs pick templates); creating, editing (talents only for now) and deleting entries requires
   `ROLE_ADMIN` (links hidden otherwise). The API import and the token item routes can still create encyclopedia entries
   (see project 3 in `TODO.md`).
 - Controllers receive the entity (`#[MapEntity(id: 'id')]`, `404` when missing) and declare `#[IsGranted(attribute, 'argument')]`.

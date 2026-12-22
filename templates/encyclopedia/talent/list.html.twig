@@ -1,19 +1,57 @@
 {% extends 'base.html.twig' %}
-{% block title %}Liste des Talents{% endblock %}
+{% block title %}Talents{% endblock %}
 
 {% block main %}
-    <a href="{{ path('show_encyclopedia') }}">Retour</a>
-    <h2>liste des Talents</h2>
+    <main class="mx-auto flex w-full max-w-5xl flex-col gap-4 bg-slate-100 p-6">
+        <nav class="text-sm text-slate-500">
+            <a class="underline hover:text-slate-800" href="{{ path('show_encyclopedia') }}">Encyclopédie</a> › Talents
+        </nav>
 
-    <ul>
-        {% for talent in talents %}
-            <li>{{ talent.name }}
-                <a href="{{ path('encyclopedia_show_talent', {'id': talent.id}) }}"> >>> </a>
-{#                <a href="{{ path('encyclopedia_edit_talent', {'id': talent.id}) }}"> +++ </a>#}
-                {% if is_granted('ROLE_ADMIN') %}
-                <a href="{{ path('encyclopedia_delete_talent', {'id': talent.id}) }}"> xxx </a>
-                {% endif %}
-            </li>
-        {% endfor %}
-    </ul>
+        <section class="rounded-lg bg-white p-4 shadow-sm">
+            <h1 class="text-2xl font-bold">Talents</h1>
+            <p class="text-sm text-slate-500">{{ talents|length }} talent{{ talents|length > 1 ? 's' }}</p>
+
+            {% if talents is empty %}
+                <p class="mt-3 text-sm text-slate-500">Aucun talent.</p>
+            {% else %}
+                <table class="mt-3 w-full text-sm">
+                    <thead class="text-left text-slate-500">
+                        <tr>
+                            <th class="py-1 font-medium">Talent</th>
+                            <th class="py-1 font-medium">Paliers</th>
+                            <th class="py-1 text-right font-medium">Personnages</th>
+                            {% if is_granted('ROLE_ADMIN') %}<th></th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for talent in talents %}
+                            <tr class="border-t border-slate-100">
+                                <td class="py-1.5">
+                                    <a class="font-medium text-indigo-700 hover:underline" href="{{ path('encyclopedia_show_talent', {id: talent.id}) }}">{{ talent.name }}</a>
+                                </td>
+                                <td class="py-1.5">
+                                    {# One mark per tier, in progression order; the missing ones are greyed out. #}
+                                    <span class="flex gap-1">
+                                        {% for tier in enum_cases('App\\Enum\\TierEnum') %}
+                                            {% set level = talent.talentLevel(tier) %}
+                                            <span
+                                                title="{{ tier.label }} — {{ level ? level.requiredPoints ~ ' pts' : 'non défini' }}"
+                                                class="inline-flex h-5 w-5 items-center justify-center rounded text-xs font-semibold {{ level ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-50 text-slate-300' }}"
+                                            >{{ tier.label|first }}</span>
+                                        {% endfor %}
+                                    </span>
+                                </td>
+                                <td class="py-1.5 text-right">{{ characterCounts[talent.id] ?? 0 }}</td>
+                                {% if is_granted('ROLE_ADMIN') %}
+                                    <td class="py-1.5 text-right">
+                                        <a class="text-xs text-red-700 underline" href="{{ path('encyclopedia_delete_talent', {id: talent.id}) }}">Supprimer</a>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </section>
+    </main>
 {% endblock %}

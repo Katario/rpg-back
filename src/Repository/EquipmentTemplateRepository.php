@@ -17,12 +17,6 @@ class EquipmentTemplateRepository extends ServiceEntityRepository
     }
 
     /** @return EquipmentTemplate[] */
-    public function getLastFiveArmamentTemplates(): array
-    {
-        return $this->findBy([], ['updatedAt' => 'DESC'], 5);
-    }
-
-    /** @return EquipmentTemplate[] */
     public function findBySearch(?string $query, ?int $limit = null, string $orderBy = 'ASC'): array
     {
         $queryBuilder = $this->createQueryBuilder('a');

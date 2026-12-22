@@ -21,12 +21,6 @@ class SkillRepository extends ServiceEntityRepository
         return $this->findOneBy(['name' => $name]);
     }
 
-    /** @return Skill[] */
-    public function getLastFiveSkills(): array
-    {
-        return $this->findBy([], ['updatedAt' => 'DESC'], 5);
-    }
-
     public function delete(Skill $skill): void
     {
         $this->getEntityManager()->remove($skill);

@@ -2,12 +2,56 @@
 {% block title %}Talent {{ talent.name }}{% endblock %}
 
 {% block main %}
-    <a href="{{ path('show_encyclopedia') }}">Retour</a>
-    <h2>Sort {{ talent.name }}</h2>
+    <main class="mx-auto flex w-full max-w-5xl flex-col gap-4 bg-slate-100 p-6">
+        <nav class="text-sm text-slate-500">
+            <a class="underline hover:text-slate-800" href="{{ path('show_encyclopedia') }}">Encyclopédie</a>
+            › <a class="underline hover:text-slate-800" href="{{ path('encyclopedia_show_talents') }}">Talents</a>
+            › {{ talent.name }}
+        </nav>
 
-    <ul>
-        <li>Name : {{ talent.name }}</li>
-        <li>Description : {{ talent.description }}</li>
-        <li>Notes: {{ talent.note }}</li>
-    </ul>
+        {% for message in app.flashes('success') %}
+            <p class="rounded bg-green-100 p-2 text-sm text-green-900" role="status">{{ message }}</p>
+        {% endfor %}
+
+        <section class="rounded-lg bg-white p-4 shadow-sm">
+            <div class="flex items-start gap-3">
+                <h1 class="text-2xl font-bold">{{ talent.name }}</h1>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <twig:Button tag="a" href="{{ path('encyclopedia_edit_talent', {id: talent.id}) }}" class="ml-auto">Modifier</twig:Button>
+                {% endif %}
+            </div>
+            {% if talent.description is not empty %}
+                <p class="mt-2 text-sm">{{ talent.description|nl2br }}</p>
+            {% else %}
+                <p class="mt-2 text-sm text-slate-500">Pas de description.</p>
+            {% endif %}
+            {% if talent.note is not empty %}
+                <p class="mt-2 text-sm text-slate-600"><span class="font-medium">Notes :</span> {{ talent.note|nl2br }}</p>
+            {% endif %}
+        </section>
+
+        <section class="rounded-lg bg-white p-4 shadow-sm">
+            <h2 class="mb-3 text-lg font-bold">Paliers</h2>
+            {# The five tiers in progression order; the ones the talent does not define are greyed out. #}
+            <ol class="flex flex-col gap-2">
+                {% for tier in enum_cases('App\\Enum\\TierEnum') %}
+                    {% set level = talent.talentLevel(tier) %}
+                    {% if level %}
+                        <li class="rounded border border-indigo-100 bg-indigo-50/40 p-3">
+                            <p>
+                                <span class="font-semibold text-indigo-700">{{ tier.label }}</span>
+                                <span class="text-xs text-slate-500">{{ level.requiredPoints }} pts</span>
+                            </p>
+                            <p class="mt-1 text-sm">{{ level.description|nl2br }}</p>
+                        </li>
+                    {% else %}
+                        <li class="rounded border border-dashed border-slate-200 p-3 text-slate-400">
+                            <span class="font-semibold">{{ tier.label }}</span>
+                            <span class="text-xs">Non défini</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ol>
+        </section>
+    </main>
 {% endblock %}

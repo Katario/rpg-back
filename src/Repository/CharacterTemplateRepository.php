@@ -36,12 +36,6 @@ class CharacterTemplateRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /** @return CharacterTemplate[] */
-    public function getLastFiveCharacterTemplates(): array
-    {
-        return $this->findBy([], ['updatedAt' => 'DESC'], 5);
-    }
-
     public function delete(CharacterTemplate $character): void
     {
         $this->getEntityManager()->remove($character);

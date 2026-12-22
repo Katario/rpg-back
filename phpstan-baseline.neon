@@ -427,12 +427,6 @@ parameters:
 			path: src/Entity/Spell.php
 
 		-
-			message: '#^Property App\\Entity\\Talent\:\:\$talentLevels with generic interface Doctrine\\Common\\Collections\\Collection does not specify its types\: TKey, T$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Entity/Talent.php
-
-		-
 			message: '#^Property App\\Entity\\TalentLevel\:\:\$id \(int\|null\) is never assigned int so it can be removed from the property type\.$#'
 			identifier: property.unusedType
 			count: 1

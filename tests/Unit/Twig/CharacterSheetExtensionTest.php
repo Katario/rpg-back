@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Twig;
 
+use App\Enum\TierEnum;
 use App\Twig\CharacterSheetExtension;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -13,6 +14,7 @@ use PHPUnit\Framework\TestCase;
  * Same cases as the player front (rpg-front: utils/damage.test.ts), so both sheets read the same.
  */
 #[CoversClass(CharacterSheetExtension::class)]
+#[CoversClass(TierEnum::class)]
 class CharacterSheetExtensionTest extends TestCase
 {
     /**
@@ -48,6 +50,15 @@ class CharacterSheetExtensionTest extends TestCase
         self::assertSame('1,5', CharacterSheetExtension::formatWeight(1500));
         self::assertSame('90,0', CharacterSheetExtension::formatWeight(90010));
         self::assertSame('1 250,0', CharacterSheetExtension::formatWeight(1250000));
+    }
+
+    public function testLabelsTheTiersInFrench(): void
+    {
+        self::assertSame(
+            ['Novice', 'Compagnon', 'Adepte', 'Expert', 'Légendaire'],
+            array_map(static fn (TierEnum $tier): string => CharacterSheetExtension::formatTier($tier->value), TierEnum::cases()),
+        );
+        self::assertSame('mythic', CharacterSheetExtension::formatTier('mythic'));
     }
 
     /**

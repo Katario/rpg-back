@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\TalentData;
 use App\Entity\CharacterTemplate;
 use App\Entity\EquipmentTemplate;
 use App\Entity\Item;
@@ -19,6 +20,7 @@ use App\FormType\MonsterTemplateType;
 use App\FormType\NonPlayableCharacterTemplateType;
 use App\FormType\SkillType;
 use App\FormType\SpellType;
+use App\FormType\TalentEditType;
 use App\FormType\TalentType;
 use App\Repository\CharacterTemplateRepository;
 use App\Repository\EquipmentTemplateRepository;
@@ -28,10 +30,13 @@ use App\Repository\NonPlayableCharacterTemplateRepository;
 use App\Repository\SkillRepository;
 use App\Repository\SpellRepository;
 use App\Repository\TalentRepository;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\RouterInterface;
@@ -51,36 +56,28 @@ readonly class EncyclopediaController
     ) {
     }
 
+    /**
+     * Skills and monster templates are left out for now: their pages are broken (see TODO.md).
+     */
     #[Route('/encyclopedia', name: 'show_encyclopedia', methods: ['GET'])]
     public function showEncyclopedia(
         SpellRepository $spellRepository,
         TalentRepository $talentRepository,
         ItemRepository $itemRepository,
-        SkillRepository $skillRepository,
         EquipmentTemplateRepository $armamentTemplateRepository,
-        MonsterTemplateRepository $monsterTemplateRepository,
         NonPlayableCharacterTemplateRepository $nonPlayableCharacterTemplateRepository,
         CharacterTemplateRepository $characterTemplateRepository,
     ): Response {
-        $lastSpells = $spellRepository->getLastFiveSpells();
-        $lastTalents = $talentRepository->getLastFiveTalents();
-        $lastItems = $itemRepository->getLastFiveItems();
-        $lastSkills = $skillRepository->getLastFiveSkills();
-        $lastArmamentTemplates = $armamentTemplateRepository->getLastFiveArmamentTemplates();
-        $lastMonsterTemplates = $monsterTemplateRepository->getLastFiveMonsterTemplates();
-        $lastNonPlayableCharacterTemplates = $nonPlayableCharacterTemplateRepository->getLastFiveNonPlayableCharacterTemplates();
-        $lastCharacterTemplates = $characterTemplateRepository->getLastFiveCharacterTemplates();
-
         return new Response(
             $this->twig->render('encyclopedia/show_encyclopedia.html.twig', [
-                'lastSpells' => $lastSpells,
-                'lastTalents' => $lastTalents,
-                'lastItems' => $lastItems,
-                'lastSkills' => $lastSkills,
-                'lastArmamentTemplates' => $lastArmamentTemplates,
-                'lastMonsterTemplates' => $lastMonsterTemplates,
-                'lastNonPlayableCharacterTemplates' => $lastNonPlayableCharacterTemplates,
-                'lastCharacterTemplates' => $lastCharacterTemplates,
+                'counts' => [
+                    'talents' => $talentRepository->count(),
+                    'spells' => $spellRepository->count(),
+                    'items' => $itemRepository->count(),
+                    'armamentTemplates' => $armamentTemplateRepository->count(),
+                    'nonPlayableCharacterTemplates' => $nonPlayableCharacterTemplateRepository->count(),
+                    'characterTemplates' => $characterTemplateRepository->count(),
+                ],
             ])
         );
     }
@@ -192,26 +189,72 @@ readonly class EncyclopediaController
     #[Route('/encyclopedia/talents', name: 'encyclopedia_show_talents', methods: ['GET'])]
     public function showTalents(TalentRepository $talentRepository): Response
     {
-        $talents = $talentRepository->findAll();
-
         return new Response(
             $this->twig->render('encyclopedia/talent/list.html.twig', [
-                'talents' => $talents,
+                'talents' => $talentRepository->findAllWithLevelsOrderedByName(),
+                'characterCounts' => $talentRepository->countCharactersPerTalent(),
             ])
         );
     }
 
     #[Route('/encyclopedia/talents/{id}', name: 'encyclopedia_show_talent', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function showTalent(
-        TalentRepository $talentRepository,
-        int $id,
+        #[MapEntity(id: 'id')] Talent $talent,
     ): Response {
-        $talent = $talentRepository->find($id);
-
         return new Response(
             $this->twig->render('encyclopedia/talent/show.html.twig', [
                 'talent' => $talent,
             ])
+        );
+    }
+
+    /**
+     * A talent is shared by every game: the change applies to every sheet that has it.
+     */
+    #[Route('/encyclopedia/talents/{id}/edit',
+        name: 'encyclopedia_edit_talent',
+        requirements: ['id' => '\d+'],
+        methods: ['GET', 'POST']
+    )]
+    #[IsGranted('ROLE_ADMIN')]
+    public function editTalent(
+        Request $request,
+        #[MapEntity(id: 'id')] Talent $talent,
+        TalentRepository $talentRepository,
+    ): Response {
+        $data = TalentData::fromTalent($talent);
+        $form = $this->formFactory->create(TalentEditType::class, $data);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            // Talents are looked up by name (import, commands): a rename must not create a duplicate.
+            $name = trim((string) $data->name);
+            if ($name !== $talent->getName() && null !== $talentRepository->findOneByName($name)) {
+                $form->get('name')->addError(new FormError('Un autre talent porte déjà ce nom.'));
+            } else {
+                $data->applyTo($talent);
+                $talentRepository->save($talent);
+
+                $session = $request->getSession();
+                if ($session instanceof FlashBagAwareSessionInterface) {
+                    $session->getFlashBag()->add('success', 'Talent enregistré.');
+                }
+
+                return new RedirectResponse(
+                    $this->router->generate('encyclopedia_show_talent', ['id' => $talent->getId()]),
+                    Response::HTTP_SEE_OTHER,
+                );
+            }
+        }
+
+        return new Response(
+            $this->twig->render('encyclopedia/talent/edit.html.twig', [
+                'talent' => $talent,
+                'form' => $form->createView(),
+                'characterCount' => $talentRepository->countCharactersPerTalent()[(int) $talent->getId()] ?? 0,
+            ]),
+            // Turbo only renders a submitted form again from an error status.
+            $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,
         );
     }
 

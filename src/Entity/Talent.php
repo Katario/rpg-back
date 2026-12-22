@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\TierEnum;
 use App\Repository\TalentRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -23,6 +24,7 @@ class Talent extends Encyclopedia
     #[ORM\Column(type: 'text')]
     private string $description;
 
+    /** @var Collection<int, TalentLevel> */
     #[ORM\OneToMany(targetEntity: TalentLevel::class, mappedBy: 'talent', cascade: ['persist', 'remove'], orphanRemoval: true)]
     private Collection $talentLevels;
 
@@ -73,6 +75,14 @@ class Talent extends Encyclopedia
     public function getTalentLevels(): Collection
     {
         return $this->talentLevels;
+    }
+
+    /**
+     * The level of the given tier, or null when the talent does not define it.
+     */
+    public function getTalentLevel(TierEnum $tier): ?TalentLevel
+    {
+        return $this->talentLevels->findFirst(static fn (int $key, TalentLevel $level): bool => $tier === $level->getTier());
     }
 
     public function addTalentLevel(TalentLevel $talentLevel): self

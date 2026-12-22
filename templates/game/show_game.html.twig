@@ -45,11 +45,13 @@
             </twig:Button>
         </form>
 
+        {# A link, not a <button>: a button ignores href. #}
         <twig:Button
+                tag="a"
                 href="{{ path('show_encyclopedia') }}"
-                class="w-52 justify-self-right"
+                class="w-52 text-center"
         >
-            Go to the Encyclopedia
+            Consulter l’encyclopédie
         </twig:Button>
 
 

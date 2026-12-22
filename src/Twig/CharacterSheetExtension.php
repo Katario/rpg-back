@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Enum\TierEnum;
 use Twig\Attribute\AsTwigFilter;
 
 /**
@@ -36,6 +37,15 @@ final class CharacterSheetExtension
     public static function formatWeight(int $grams): string
     {
         return number_format($grams / 1000, 1, ',', ' ');
+    }
+
+    /**
+     * Tiers are serialized by value: "companion" → "Compagnon"; an unknown value is shown as is.
+     */
+    #[AsTwigFilter('tier_label')]
+    public static function formatTier(string $tier): string
+    {
+        return TierEnum::tryFrom($tier)?->label() ?? $tier;
     }
 
     /**

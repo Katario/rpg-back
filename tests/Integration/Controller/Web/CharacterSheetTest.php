@@ -76,6 +76,7 @@ class CharacterSheetTest extends WebTestCase
         self::assertSelectorTextContains('main', 'CH (Charge) 2,1 / 30,0 kg');
         // Talents: the primary one is marked; only the unlocked tier is listed.
         self::assertSelectorExists('[title="Talent primaire"]');
+        self::assertSelectorTextContains('main', 'Archerie Novice 12 pts');
         self::assertSelectorTextContains('main', 'Tire à l’arc.');
         self::assertSelectorTextNotContains('main', 'Tire deux flèches.');
         // Spell, weapon and inventory.

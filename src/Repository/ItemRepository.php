@@ -21,12 +21,6 @@ class ItemRepository extends ServiceEntityRepository
         return $this->findOneBy(['name' => $name]);
     }
 
-    /** @return Item[] */
-    public function getLastFiveItems(): array
-    {
-        return $this->findBy([], ['updatedAt' => 'DESC'], 5);
-    }
-
     public function delete(Item $item): void
     {
         $this->getEntityManager()->remove($item);

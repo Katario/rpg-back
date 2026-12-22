@@ -1,9 +1,53 @@
 {% extends 'base.html.twig' %}
-{% block title %}Mettre à jour un Talent {% endblock %}
+{% block title %}Modifier le talent {{ talent.name }}{% endblock %}
 
 {% block main %}
-    <a href="{{ path('home') }}">Back</a>
-    <h2>Edition d'un talent</h2>
+    <main class="mx-auto flex w-full max-w-5xl flex-col gap-4 bg-slate-100 p-6">
+        <nav class="text-sm text-slate-500">
+            <a class="underline hover:text-slate-800" href="{{ path('show_encyclopedia') }}">Encyclopédie</a>
+            › <a class="underline hover:text-slate-800" href="{{ path('encyclopedia_show_talents') }}">Talents</a>
+            › <a class="underline hover:text-slate-800" href="{{ path('encyclopedia_show_talent', {id: talent.id}) }}">{{ talent.name }}</a>
+            › Modifier
+        </nav>
 
-    {{ include('encyclopedia/talent/_form.html.twig') }}
+        {{ form_start(form, {attr: {class: 'flex flex-col gap-4'}}) }}
+            <section class="flex flex-col gap-3 rounded-lg bg-white p-4 shadow-sm">
+                <h1 class="text-2xl font-bold">Modifier le talent</h1>
+                <p class="rounded bg-amber-50 p-2 text-sm text-amber-900">
+                    Ce talent est commun à toutes les parties : la modification s’applique
+                    {{ characterCount == 0 ? 'à toutes les fiches qui l’utiliseront' : characterCount == 1 ? 'au personnage qui l’a' : 'aux ' ~ characterCount ~ ' personnages qui l’ont' }}.
+                </p>
+                {{ form_errors(form) }}
+                {{ _self.field(form.name) }}
+                {{ _self.field(form.description, 3) }}
+                {{ _self.field(form.note, 2) }}
+            </section>
+
+            <section class="flex flex-col gap-3 rounded-lg bg-white p-4 shadow-sm">
+                <h2 class="text-lg font-bold">Paliers</h2>
+                <p class="text-sm text-slate-500">Un palier est défini par sa description : videz sa description et son seuil pour le retirer.</p>
+                {% for tier in form.tiers %}
+                    <fieldset class="grid gap-3 rounded border border-slate-200 p-3 sm:grid-cols-[8rem_1fr]">
+                        <legend class="px-1 font-semibold text-indigo-700">{{ tier.vars.label }}</legend>
+                        {{ _self.field(tier.requiredPoints) }}
+                        {{ _self.field(tier.description, 2) }}
+                    </fieldset>
+                {% endfor %}
+            </section>
+
+            <div class="flex items-center gap-4">
+                <twig:Button type="submit">Enregistrer</twig:Button>
+                <a class="text-sm text-slate-500 underline hover:text-slate-800" href="{{ path('encyclopedia_show_talent', {id: talent.id}) }}">Annuler</a>
+            </div>
+        {{ form_end(form) }}
+    </main>
 {% endblock %}
+
+{# A labelled field with its errors; rows > 0 sizes a textarea. #}
+{% macro field(field, rows = 0) %}
+    <div class="flex flex-col gap-1">
+        {{ form_label(field, null, {label_attr: {class: 'text-sm font-medium'}}) }}
+        {{ form_widget(field, {attr: field.vars.attr|merge({class: 'rounded border border-slate-300 px-2 py-1 text-sm'}|merge(rows > 0 ? {rows: rows} : {}))}) }}
+        <div class="text-sm text-red-700">{{ form_errors(field) }}</div>
+    </div>
+{% endmacro %}

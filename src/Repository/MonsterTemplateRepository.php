@@ -19,12 +19,6 @@ class MonsterTemplateRepository extends ServiceEntityRepository
     }
 
     /** @return MonsterTemplate[] */
-    public function getLastFiveMonsterTemplates(): array
-    {
-        return $this->findBy([], ['updatedAt' => 'DESC'], 5);
-    }
-
-    /** @return MonsterTemplate[] */
     public function findBySearch(?string $query, ?int $limit = null, string $orderBy = 'ASC'): array
     {
         $queryBuilder = $this->createQueryBuilder('mt');
