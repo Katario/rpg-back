@@ -40,7 +40,7 @@ class CharacterBlock
         }
 
         return $this->characterRepository->findByGameBySearch(
-            $this->game->getId(), '', 12
+            $this->game->getId(), ''
         );
     }
 

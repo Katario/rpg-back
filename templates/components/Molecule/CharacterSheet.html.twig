@@ -1,0 +1,236 @@
+{# Read-only character sheet, refreshed every 5 seconds (see App\Twig\Components\Molecule\CharacterSheet). #}
+{% set sheet = this.sheet %}
+{% set primaryTalents = sheet.primaryTalents|map(talent => talent.name) %}
+{% set secondaryTalents = sheet.secondaryTalents|map(talent => talent.name) %}
+{% set talents = sheet.talents|sort((a, b) => a.name <=> b.name) %}
+{% set kindBonuses = (sheet.kind.bonuses ?? [])|filter(bonus => bonus is not null) %}
+{% set stats = [
+    {label: 'PV', name: 'Vie', current: sheet.health.current, max: sheet.health.max},
+    {label: 'MA', name: 'Mana', current: sheet.mana.current, max: sheet.mana.max},
+    {label: 'SM', name: 'Stamina', current: sheet.mentalPoints.current, max: sheet.mentalPoints.max},
+    {label: 'FA', name: 'Fatigue', current: sheet.exhaustPoints.current, max: sheet.exhaustPoints.max},
+    {label: 'PA', name: 'Action', current: sheet.actionPoints.current, max: sheet.actionPoints.max},
+] %}
+
+<div {{ attributes }} data-poll="delay(5000)|$render" class="flex flex-col gap-4">
+    {# Identity #}
+    <section class="flex items-center gap-6 rounded-lg bg-white p-4 shadow-sm">
+        {% if sheet.avatarUrl %}
+            <img src="{{ sheet.avatarUrl }}" alt="Portrait de {{ sheet.name }}" class="h-28 w-28 shrink-0 rounded-lg object-cover">
+        {% else %}
+            <div class="flex h-28 w-28 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm text-slate-500">Pas de portrait</div>
+        {% endif %}
+        <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-2xl font-bold">{{ sheet.name }}{% if sheet.lastName %} {{ sheet.lastName }}{% endif %}</h1>
+                <span class="rounded bg-indigo-100 px-2 py-0.5 text-sm font-semibold text-indigo-700">Niveau {{ sheet.level }}</span>
+                {% if sheet.disabled %}
+                    <span class="rounded bg-red-100 px-2 py-0.5 text-sm font-semibold text-red-700">Désactivée</span>
+                {% endif %}
+            </div>
+            <p class="text-slate-700">
+                Classe : {{ sheet.characterClass.name ?? '—' }} · Race : {{ sheet.kind.name ?? '—' }}
+            </p>
+            {% if kindBonuses is not empty %}
+                <p class="text-sm text-slate-500">
+                    Bonus de race :
+                    {% for bonus in kindBonuses %}{{ bonus.talent.name }} +{{ bonus.value }}{{ not loop.last ? ', ' }}{% endfor %}
+                </p>
+            {% endif %}
+            <p class="text-sm text-slate-700">Joueur : {{ character.user ? character.user.displayName : 'Sans joueur' }}</p>
+        </div>
+    </section>
+
+    {# Characteristics #}
+    <section class="rounded-lg bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-lg font-bold">Caractéristiques</h2>
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
+            {% for stat in stats %}
+                {{ _self.gauge(stat.label ~ ' (' ~ stat.name ~ ')', stat.current, stat.max, stat.current ~ ' / ' ~ stat.max) }}
+            {% endfor %}
+            {{ _self.gauge('CH (Charge)', sheet.loadPoints.current, sheet.loadPoints.max, sheet.loadPoints.current|weight_kg ~ ' / ' ~ sheet.loadPoints.max|weight_kg ~ ' kg') }}
+        </div>
+    </section>
+
+    {# Talents: primary (P) and secondary (S) are marked, as on the front #}
+    <section class="rounded-lg bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-lg font-bold">Talents</h2>
+        {% if talents is empty %}
+            <p class="text-sm text-slate-500">Aucun talent.</p>
+        {% else %}
+            <div class="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+                {% for talent in talents %}
+                    {% set isPrimary = talent.name in primaryTalents %}
+                    {% set isSecondary = talent.name in secondaryTalents %}
+                    <div class="flex items-center gap-2 border-b py-1 {{ isPrimary ? 'border-indigo-300' : 'border-slate-200' }}">
+                        <span class="flex-1 text-sm {{ isPrimary ? 'font-semibold text-indigo-700' : (isSecondary ? 'font-medium' : 'text-slate-600') }}">{{ talent.name }}</span>
+                        {% if isPrimary %}<span class="rounded bg-indigo-100 px-1 text-xs font-bold text-indigo-700" title="Talent primaire">P</span>{% endif %}
+                        {% if isSecondary %}<span class="rounded bg-slate-100 px-1 text-xs font-bold" title="Talent secondaire">S</span>{% endif %}
+                        <span class="w-12 rounded bg-slate-100 text-center text-sm">{{ talent.value }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    {# Tiers: only the levels the talent value unlocks (the serializer filters them) #}
+    {% set tieredTalents = talents|filter(talent => talent.talentLevels is not empty) %}
+    {% if tieredTalents is not empty %}
+        <section class="rounded-lg bg-white p-4 shadow-sm">
+            <h2 class="mb-3 text-lg font-bold">Paliers</h2>
+            <div class="flex flex-col gap-3">
+                {% for talent in tieredTalents %}
+                    {% set levels = talent.talentLevels|sort((a, b) => a.requiredPoints <=> b.requiredPoints) %}
+                    <div class="rounded bg-slate-50 p-3">
+                        <p>
+                            <span class="font-semibold">{{ talent.name }}</span>
+                            <span class="capitalize text-indigo-700">{{ (levels|last).tier }}</span>
+                            <span class="text-xs text-slate-500">{{ talent.value }} pts</span>
+                        </p>
+                        <ul class="mt-1 flex flex-col gap-1 text-sm">
+                            {% for level in levels %}
+                                <li>
+                                    <span class="font-medium capitalize">{{ level.tier }}</span>
+                                    <span class="text-xs text-slate-500">({{ level.requiredPoints }} pts)</span>
+                                    — {{ level.description }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="rounded-lg bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-lg font-bold">Sorts</h2>
+        {% for spell in sheet.spells %}
+            {{ _self.ability(spell, {MA: spell.manaCost, PA: spell.actionPointCost}) }}
+        {% else %}
+            <p class="text-sm text-slate-500">Aucun sort.</p>
+        {% endfor %}
+    </section>
+
+    <section class="rounded-lg bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-lg font-bold">Compétences</h2>
+        {% for skill in sheet.skills %}
+            {{ _self.ability(skill, {FA: skill.exhaustPointCost, PA: skill.actionPointCost}) }}
+        {% else %}
+            <p class="text-sm text-slate-500">Aucune compétence.</p>
+        {% endfor %}
+    </section>
+
+    <section class="rounded-lg bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-lg font-bold">Armes</h2>
+        {% for weapon in sheet.weapons %}
+            {{ _self.equipment(weapon) }}
+        {% else %}
+            <p class="text-sm text-slate-500">Aucune arme.</p>
+        {% endfor %}
+    </section>
+
+    <section class="rounded-lg bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-lg font-bold">Armures</h2>
+        {% for armor in sheet.armors %}
+            {{ _self.equipment(armor) }}
+        {% else %}
+            <p class="text-sm text-slate-500">Aucune armure.</p>
+        {% endfor %}
+    </section>
+
+    <section class="rounded-lg bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-lg font-bold">Inventaire</h2>
+        {% if sheet.items is empty %}
+            <p class="text-sm text-slate-500">Aucun objet.</p>
+        {% else %}
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b text-left text-slate-500">
+                        <th class="py-1 font-medium">Objet</th>
+                        <th class="py-1 text-right font-medium">Quantité</th>
+                        <th class="py-1 text-right font-medium">Poids unitaire</th>
+                        <th class="py-1 text-right font-medium">Poids total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in sheet.items %}
+                        <tr class="border-b border-slate-100 align-top">
+                            <td class="py-1">
+                                {{ item.name }}
+                                {% if item.description %}<p class="text-xs text-slate-500">{{ item.description }}</p>{% endif %}
+                            </td>
+                            <td class="py-1 text-right">{{ item.quantity }}</td>
+                            <td class="py-1 text-right">{{ item.weight|weight_kg }} kg</td>
+                            <td class="py-1 text-right">{{ (item.weight * item.quantity)|weight_kg }} kg</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+
+    {% if character.note %}
+        <section class="rounded-lg bg-white p-4 shadow-sm">
+            <h2 class="mb-3 text-lg font-bold">Notes</h2>
+            <p class="text-sm">{{ character.note|nl2br }}</p>
+        </section>
+    {% endif %}
+</div>
+
+{% macro gauge(label, current, max, text) %}
+    {% set percent = max > 0 ? min(100, (current / max * 100)|round) : 0 %}
+    <div>
+        <div class="flex justify-between text-sm">
+            <span class="font-medium">{{ label }}</span>
+            <span>{{ text }}</span>
+        </div>
+        <div class="mt-1 h-2 rounded bg-slate-200">
+            <div class="h-2 rounded {{ current > max ? 'bg-red-500' : 'bg-indigo-500' }}" style="width: {{ percent }}%"></div>
+        </div>
+    </div>
+{% endmacro %}
+
+{# A spell or a skill: its costs (label => value), damage, passive flag and description. #}
+{% macro ability(ability, costs) %}
+    <div class="mb-2 rounded bg-slate-50 p-3 last:mb-0">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold">{{ ability.name }}</span>
+            {% for label, value in costs %}
+                <span class="rounded bg-white px-1.5 text-xs"><span class="text-slate-500">{{ label }}</span> {{ value }}</span>
+            {% endfor %}
+            {% if ability.damageLines is not empty %}
+                <span class="rounded bg-white px-1.5 text-xs"><span class="text-slate-500">Dégâts</span> {{ ability.damageLines|damage_lines }}</span>
+            {% endif %}
+            {% if ability.isPassive %}
+                <span class="rounded bg-amber-100 px-1.5 text-xs text-amber-800">Passif</span>
+            {% endif %}
+        </div>
+        {% if ability.description %}<p class="mt-1 text-sm text-slate-600">{{ ability.description }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{# A weapon or an armor, with the skills it grants (its attacks). #}
+{% macro equipment(equipment) %}
+    <div class="mb-2 rounded border p-3 last:mb-0 {{ equipment.isEquipped ? 'border-indigo-300 bg-indigo-50' : 'border-slate-200 bg-slate-50' }}">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold">{{ equipment.name }}</span>
+            {% if equipment.isEquipped %}
+                <span class="rounded bg-indigo-100 px-1.5 text-xs font-semibold text-indigo-700">Équipé</span>
+            {% endif %}
+        </div>
+        <p class="mt-1 text-sm text-slate-700">
+            Poids : {{ equipment.weight|weight_kg }} kg
+            · Durabilité : {{ equipment.currentDurabilityPoints }} / {{ equipment.maxDurabilityPoints }}
+            {% if equipment.damageLines is not empty %}· Dégâts : {{ equipment.damageLines|damage_lines }}{% endif %}
+        </p>
+        {% if equipment.description %}<p class="mt-1 text-sm text-slate-600">{{ equipment.description }}</p>{% endif %}
+        {% if equipment.skills is not empty %}
+            <div class="mt-2">
+                <p class="mb-1 text-xs font-semibold uppercase text-slate-500">Compétences</p>
+                {% for skill in equipment.skills %}
+                    {{ _self.ability(skill, {FA: skill.exhaustPointCost, PA: skill.actionPointCost}) }}
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}

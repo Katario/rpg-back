@@ -2,52 +2,23 @@
 {% block title %}Fiche de {{ character.name }}{% endblock %}
 
 {% block main %}
-    <a href="{{ path('home') }}">Retour</a>
-    <h2>Voici votre personnage</h2>
+    <main class="mx-auto flex w-full max-w-5xl flex-col gap-4 bg-slate-100 p-6">
+        <nav class="text-sm text-slate-500">
+            {# The owner of the character may view this sheet without managing its game. #}
+            {% if is_granted(constant('App\\Security\\Voter\\GameVoter::MANAGE'), character.game) %}
+                <a class="underline hover:text-slate-800" href="{{ path('show_game', {id: character.game.id}) }}">{{ character.game.name }}</a>
+            {% else %}
+                <a class="underline hover:text-slate-800" href="{{ path('home') }}">Accueil</a>
+            {% endif %}
+            › {{ character.name }}
+        </nav>
 
-    <ul>
-        <li>Nom : {{ character.name }}</li>
-        <li>Joueur : {{ character.user is not null ? character.user.displayName : '-' }}</li>
-        <li>Classe : {{ character.characterClass.name }}</li>
-        <li>Espece : {{ character.kind.name }}</li>
-        <li>Niveau : {{ character.level }}</li>
-        <li>Points de vie : {{ character.currentHealthPoints }} (max: {{ character.maxHealthPoints }})</li>
-        <li>Points d'Action : {{ character.currentActionPoints }} (max: {{ character.maxActionPoints }})</li>
-        <li>Points de fatigue : {{ character.currentExhaustPoints }} (max: {{ character.maxExhaustPoints }})</li>
-        <li>Points de Mana : {{ character.currentManaPoints }} (max: {{ character.maxManaPoints }})</li>
-        <li>Notes: {{ character.note }}</li>
-        <li>Token: {{ character.token }}</li>
-    </ul>
-    <div>
-        Talents :
-        <ul>
-            {% for talent in character.talents %}
-                <li>{{ talent.name }} - {{ talent.value }}</li>
-            {% endfor %}
-        </ul>
-    </div>
-    <div>
-        Equipement :
-        <ul>
-            {% for armament in character.armaments %}
-                <li>{{ armament.name }}, {{ armament.category }}</li>
-            {% endfor %}
-        </ul>
-    </div>
-    <div>
-        Compétences :
-        <ul>
-            {% for skill in character.skills %}
-                <li>{{ skill.name }}, {{ skill.description }}</li>
-            {% endfor %}
-        </ul>
-    </div>
-    <div>
-        Sorts :
-        <ul>
-            {% for spell in character.spells %}
-                <li>{{ spell.name }}, {{ spell.manaCost }}</li>
-            {% endfor %}
-        </ul>
-    </div>
+        <twig:Molecule:CharacterSheet :character="character" />
+
+        {# Outside the live component: its refresh would close the block. The token gives access to the sheet. #}
+        <details class="text-sm text-slate-500">
+            <summary class="cursor-pointer">Accès joueur</summary>
+            <p class="mt-1">Token de la fiche : <code class="select-all">{{ character.token }}</code></p>
+        </details>
+    </main>
 {% endblock %}

@@ -48,8 +48,14 @@ On the game page (`/games/{id}`, `GameVoter::MANAGE`):
 - **Invitation** block: the code (`invite_code` Twig filter → `K7QM-3XPA`), or "closed"; create / replace / delete it
   (`App\Controller\GamePlayerController`). There is no link: players type the code in the player app.
 - **Players** block: the members, with their join date; remove one (confirmation; their characters are disabled).
-- **Characters** block: each card shows the player and a disable / enable button (`toggle_character`,
-  `CharacterVoter::EDIT`).
+- **Characters** block: every character of the game, sheets without a player included (imported, not claimed yet).
+  Each card shows the player and a disable / enable button (`toggle_character`, `CharacterVoter::EDIT`).
+- **Character sheet** (`show_character`, `/games/{gameId}/characters/{id}`, `CharacterVoter::VIEW`: the game master,
+  an admin or the owner): read-only, built from the same read model as the player front (`CharacterSerializer::serialize()`),
+  so it shows the same information, plus the class, the player and the notes. Rendered by the `Molecule:CharacterSheet`
+  live component, which re-renders every 5 seconds (`data-poll`): changes saved from the player front show up without
+  reloading the page. Each refresh checks `CharacterVoter::VIEW` again. Damages and weights are displayed like on the
+  front (`damage_lines` and `weight_kg` filters, `App\Twig\CharacterSheetExtension`).
 - **Archive / unarchive** button (`archive_game`, `unarchive_game`): replaces the former deletion. An archived game
   shows a banner instead of the invitation block (generating a code for it → `409`).
 - **Home page**: active games first, archived games in a separate "Parties archivées" section; each card shows the game
